@@ -1,27 +1,27 @@
 # stm32mp2-eval #
 
-This module contains the STMicroelectronics configuration for Android used to generate images adapted to the STM32MP2 EVAL board.
+This module contains the STMicroelectronics configuration for Android used to generate images adapted to the STM32MP25 EVAL board.
 It is part of the STMicroelectronics delivery for Android.
 
-The STM32MP2 EVAL board integrates a STMicroelectronics STM32MP2 chip.
+The STM32MP25 EVAL board integrates a STMicroelectronics STM32MP257F device.
 
 See the associated wiki page for more details.
 
 ## Description ##
 
-This module version is the updated version for STM32MP25 OpenSTDroid V5.0
+This module targets STM32MP25 in OpenSTDroid v6.2.0.
 Please see the Android delivery release notes for more details.
 
 ## Documentation ##
 
 * The [release notes][] document the information on the release.
-[release notes]: https://wiki.st.com/stm32mpu-ecosystem-v5/wiki/STM32_MPU_OpenSTDroid_release_note_-_v5.1.0
+[release notes]: https://wiki.st.com/stm32mpu/wiki/STM32_MPU_OpenSTDroid_release_note_-_v6.2.0
 
 ## Dependencies ##
 
 This module can't be used alone. It is part of the STMicroelectronics delivery for Android.
 
-## Containing ##
+## Contents ##
 
 This module contains several files and directories.
 
@@ -38,12 +38,12 @@ This module contains several files and directories.
 * `init.stm.network.rc`: network init commands (mainly wpa_supplicant)
 * `init.stm.usb.rc`: usb init commands
 * `init.stm.security.rc`: tee init commands
-* `init.stm.camera.rc`: camera init commands
+* `init.stm.libcamera.rc`: camera init commands
 
 **File System:**
-* `fstab_sd.stm`: sd card based file system configuration file
 * `fstab_emmc.stm`: eMMC key based file system configuration file
-* `fstab_hybrid_avb.stm`: eMMC key based file system configuration file and sd card for user data (test purpose)
+* `fstab_emmc_avb.stm`: eMMC key based file system configuration file (AVB enabled)
+* `fstab_hybrid_avb.stm`: eMMC key based file system configuration file (AVB enabled) and sd card for user data (test purpose)
 
 **Peripherals:**
 * `./hardware/dumpstate`: specific board information dump configuration
@@ -56,8 +56,8 @@ This module contains several files and directories.
 **Overlay Configuration:**
 * `./overlay`: contains Android frameworks configuration overlay
 
-**Sepolicy**
-* `./sepolicy`: sepolicy for STM32MP25 Evaluation boards
+**SEPolicy**
+* `./sepolicy`: SEPolicy for STM32MP25 EVAL board
 
 **Others**
 * several configuration files

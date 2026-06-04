@@ -1,14 +1,2 @@
-<compatibility-matrix version="1.0" type="framework">
-    <hal format="aidl" optional="true">
-        <name>android.hardware.copro</name>
-        <version>1</version>
-        <interface>
-            <name>ICopro</name>
-            <instance>default</instance>
-        </interface>
-        <interface>
-            <name>ICoproSerialPort</name>
-            <instance>default</instance>
-        </interface>
-    </hal>
-</compatibility-matrix>
+<?xml version="1.0" encoding="utf-8"?>
+<compatibility-matrix version="1.0" type="framework" />

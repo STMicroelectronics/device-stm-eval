@@ -46,10 +46,13 @@ TARGET_NO_RADIOIMAGE := true
 TARGET_NO_DTIMAGE := false
 TARGET_NO_MISCIMAGE := false
 TARGET_NO_SPLASHIMAGE := false
-TARGET_NO_TEEFSIMAGE := false
+TARGET_NO_TEEFSIMAGE := true
 TARGET_NO_FIPIMAGE := false
 
-TARGET_USES_64_BIT_BINDER = true
+# set 16K page if required
+ifeq ($(BOARD_PAGE_SIZE),16384)
+TARGET_BOOTS_16K := true
+endif
 
 ifeq ($(BOARD_DISK_HYBRID),false)
 BOARD_SUPER_PARTITION_SIZE := ${STM32MP2_SUPER_PART_SIZE}
@@ -69,55 +72,63 @@ BOARD_SUPER_IMAGE_IN_UPDATE_PACKAGE := true
 
 # enable AVB
 BOARD_AVB_ENABLE := true
+BOARD_AVB_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
+BOARD_AVB_ALGORITHM := SHA256_RSA4096
+
+# Use sha256 hashtree
+BOARD_AVB_SYSTEM_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
+BOARD_AVB_SYSTEM_EXT_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
+BOARD_AVB_PRODUCT_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
+BOARD_AVB_VENDOR_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
+
+# block size (4096 or 16384)
+BOARD_EROFS_BLOCKSIZE := $(BOARD_PAGE_SIZE)
+BOARD_F2FS_BLOCKSIZE := $(BOARD_PAGE_SIZE)
+
+STM32MP2_FILE_SYSTEM_TYPE := erofs
+BOARD_EROFS_COMPRESS_HINTS := device/stm/stm32mp2/$(BOARD_NAME)/erofs_compress_hints.txt
 
 # system.img
-BOARD_SYSTEMIMAGE_JOURNAL_SIZE := 0
-BOARD_SYSTEMIMAGE_EXTFS_INODE_COUNT := 4096
+BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ${STM32MP2_FILE_SYSTEM_TYPE}
+BOARD_SYSTEMIMAGE_EROFS_BLOCKSIZE := ${BOARD_EROFS_BLOCKSIZE}
 
 # system_ext.img
 BOARD_USES_SYSTEM_EXTIMAGE := true
-BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := ${STM32MP2_FILE_SYSTEM_TYPE}
+BOARD_SYSTEM_EXTIMAGE_EROFS_BLOCKSIZE := ${BOARD_EROFS_BLOCKSIZE}
 TARGET_COPY_OUT_SYSTEM_EXT := system_ext
 
-# manage squashfs/sparse format for system image, disable by default for now
-TARGET_USERIMAGES_SPARSE_SQUASHFS_DISABLED := true
-ifeq ($(TARGET_USERIMAGES_SPARSE_SQUASHFS_DISABLED),false)
-BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := squashfs
-endif
-
 # userdata.img
-TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
+
 ifeq ($(BOARD_DISK_HYBRID),false)
-BOARD_USERDATAIMAGE_PARTITION_SIZE := ${STM32MP2_USERDATA_PART_SIZE}
+# use option 1 : 4GB
+BOARD_USERDATAIMAGE_PARTITION_SIZE := ${STM32MP2_USERDATA_OPT1_PART_SIZE}
 else
 BOARD_USERDATAIMAGE_PARTITION_SIZE := ${STM32MP2_HYBRID_USERDATA_PART_SIZE}
 endif
 BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE := f2fs
-
-ifeq ($(TARGET_USERIMAGES_SPARSE_EXT_DISABLED),)
-TARGET_USERIMAGES_SPARSE_EXT_DISABLED := false
-endif
+BOARD_USERDATAIMAGE_F2FS_BLOCKSIZE := ${BOARD_F2FS_BLOCKSIZE}
 
 # teefs.img
 BOARD_TEEFSIMAGE_PARTITION_SIZE := ${STM32MP2_TEEFS_PART_SIZE}
 
 # product.img
 BOARD_USES_PRODUCTIMAGE := true
-BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ${STM32MP2_FILE_SYSTEM_TYPE}
+BOARD_PRODUCTIMAGE_EROFS_BLOCKSIZE := ${BOARD_EROFS_BLOCKSIZE}
 TARGET_COPY_OUT_PRODUCT := product
 
 # vendor.img
 BOARD_USES_VENDORIMAGE := true
-BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
-ifeq ($(TARGET_USERIMAGES_SPARSE_SQUASHFS_DISABLED),false)
-BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := squashfs
-endif
+BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ${STM32MP2_FILE_SYSTEM_TYPE}
+BOARD_VENDORIMAGE_EROFS_BLOCKSIZE := ${BOARD_EROFS_BLOCKSIZE}
 TARGET_COPY_OUT_VENDOR := vendor
 
 # metadata.img
 BOARD_USES_METADATA_PARTITION := true
 BOARD_METADATAIMAGE_PARTITION_SIZE := ${STM32MP2_METADATA_PART_SIZE}
+BOARD_METADATAIMAGE_F2FS_BLOCKSIZE := ${BOARD_F2FS_BLOCKSIZE}
 
 # Install modules
 KERNEL_MODULE_DIR := device/stm/stm32mp2-kernel/prebuilt/modules
@@ -134,12 +145,13 @@ BOARD_BOOTIMAGE_PARTITION_SIZE := ${STM32MP2_BOOT_PART_SIZE}
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
 
 # vendor_boot.img (48MB for Kernel, 8MB for DT, 16MB for RAMDISK)
-BOARD_KERNEL_BASE        := 0x88000000
-BOARD_KERNEL_PAGESIZE    := 4096
+# take care that real kernel entry is kernel base + 0x10000
+BOARD_KERNEL_BASE        := 0x87FF8000
+BOARD_KERNEL_PAGESIZE    := $(BOARD_PAGE_SIZE)
 BOARD_DTB_OFFSET         := 0x03000000
 BOARD_RAMDISK_OFFSET     := 0x03800000
 
-BOARD_BOOT_HEADER_VERSION    := 3
+BOARD_BOOT_HEADER_VERSION    := 4
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 
 BOARD_MKBOOTIMG_ARGS := --ramdisk_offset $(BOARD_RAMDISK_OFFSET) --dtb_offset $(BOARD_DTB_OFFSET) --header_version $(BOARD_BOOT_HEADER_VERSION)
@@ -148,32 +160,163 @@ BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := ${STM32MP2_VENDOR_BOOT_PART_SIZE}
 
 # Specify BOOT_KERNEL_MODULES
 #
-# modules for first stage in vendor_boot.img, the remainder goes to vendor.img
-BOOT_KERNEL_MODULES := \
+# modules for first stage in vendor_boot.img (ramdisk), the remainder goes to vendor.img
+
+# core required modules (pinctrl ,dma, ext irq, clock, cpufreq, thermal hardware monitoring, rtc)
+BOOT_KERNEL_MODULES  := \
+    pinctrl-stm32.ko \
+    pinctrl-stm32mp257.ko \
+    stm32-dma3.ko \
+    irq-stm32mp-exti.ko \
     hwmon.ko \
     mr75203.ko \
     scmi-hwmon.ko \
-    arm_scpi.ko \
-    scpi-hwmon.ko \
-    scpi-cpufreq.ko \
-    clk-scpi.ko \
-    scpi_pm_domain.ko \
+    clk-stm32mp2-ca35ss.ko \
     cpufreq-dt.ko \
+    rtc-stm32.ko \
+    cpufreq-dt-platdev.ko
+
+# SMC watchdog - disabled waiting Trusty implementation
+# BOOT_KERNEL_MODULES  := \
+#    arm_smc_wdt.ko
+
+# CryptoCell hardware random generator - disabled, not functional
+# BOOT_KERNEL_MODULES  := \
+#    cctrng.ko
+
+# mailbox to CM33 system
+BOOT_KERNEL_MODULES += \
+    stm32-ipcc.ko
+
+BOOT_KERNEL_MODULES += \
+    stm32-usart.ko
+
+# firewall required modules
+BOOT_KERNEL_MODULES  += \
+    stm32_hog.ko \
+    stm32_risab.ko \
+    stm32_risaf.ko
+
+# regulator required modules
+BOOT_KERNEL_MODULES  += \
+    scmi-regulator.ko \
+    gpio-regulator.ko \
+    pwm-regulator.ko
+
+BOOT_KERNEL_MODULES  += \
+    stm32mp-pm-domain.ko \
+    scmi_pm_domain.ko \
+    scmi_perf_domain.ko
+
+# watchdog required modules
+BOOT_KERNEL_MODULES  += \
+    stm32_iwdg.ko
+
+# debug port not required module by default (pinctrl)
+# BOOT_KERNEL_MODULES  += \
+#     pinctrl-stm32-hdp.ko
+
+# base periperals required modules (spi, i2c, uart)
+BOOT_KERNEL_MODULES  += \
     spi-stm32.ko \
     spidev.ko \
+    i2c-dev.ko \
+    i2c-mux.ko \
+    i2c-smbus.ko \
+    i2c-stm32f7-drv.ko
+
+# base peripheral not required by default (i3c)
+# BOOT_KERNEL_MODULES  += \
+#     stm32-i3c-master.ko
+
+# MMC module
+BOOT_KERNEL_MODULES  += \
+    pwrseq_simple.ko \
+    armmmci.ko
+
+# NAND/NOR/HYPERBUS modules
+
+# BOOT_KERNEL_MODULES  += \
+#     mtd.ko \
+#     mtd_blkdevs.ko \
+#     mtdblock.ko \
+#     ofpart.ko \
+#     jffs2.ko
+
+# BOOT_KERNEL_MODULES  += \
+#     nandcore.ko \
+#     nand.ko \
+#     stm32-fmc2-ebi.ko \
+#     stm32_fmc2_nand.ko
+
+# BOOT_KERNEL_MODULES  += \
+#     stm32-omi.ko \
+#     stm32_omm.ko \
+#     spi-stm32-ospi.ko \
+#     spi-nor.ko
+
+# BOOT_KERNEL_MODULES  += \
+#     map_funcs.ko \
+#     cfi_util.ko \
+#     chipreg.ko \
+#     gen_probe.ko \
+#     cfi_probe.ko \
+#     cfi_cmdset_0002.ko \
+#     hyperbus.ko \
+#     hyperbus-stm32.ko
+
+# crypto required modules (rng, crc, hash, crypt)
+BOOT_KERNEL_MODULES  += \
+    stm32-rng.ko \
     stm32-crc32.ko \
-    stm32-cryp.ko \
     stm32-hash.ko \
-    i2c-demux-pinctrl.ko \
-    mdio-mux.ko \
-    stm32_ddr_pmu.ko \
-    ofpart.ko \
-    ohci-pci.ko \
-    optee-rng.ko \
+    stm32-cryp.ko
+
+# generic modules (not really required at this stage, kept waiting init review)
+BOOT_KERNEL_MODULES  += \
     virtio_blk.ko \
     zsmalloc.ko \
-    zram.ko \
-    rtc-stm32.ko
+    zram.ko
+
+# USB required modules (at this stage for recovery)
+BOOT_KERNEL_MODULES  += \
+    phy-stm32-combophy.ko \
+    phy-stm32-usb2phy.ko \
+    dwc3-stm32.ko \
+    usbh-stm32.ko
+
+# Ethernet phy
+BOOT_KERNEL_MODULES  += \
+    realtek.ko
+
+# trusty
+ifeq ($(BOARD_SECURITY),trusty)
+BOOT_KERNEL_MODULES  += \
+    trusty-core.ko \
+    trusty-ipc.ko \
+    trusty-virtio.ko \
+    trusty-log.ko
+endif
+
+# NVMEM modules (kept waiting init review) 
+BOOT_KERNEL_MODULES  += \
+    nvmem_stm32_romem.ko \
+    nvmem_stm32_tamp_nvram.ko
+
+# reboot required modules
+BOOT_KERNEL_MODULES  += \
+    reboot-mode.ko \
+    syscon-reboot-mode.ko \
+    nvmem-reboot-mode.ko
+
+# other system modules (kept waiting init review) 
+BOOT_KERNEL_MODULES  += \
+    system_heap.ko
+
+# Display required modules (splash screen)
+BOOT_KERNEL_MODULES  += \
+    simpledrm.ko
+
 
 BOOT_KERNEL_MODULES_FILTER := $(foreach m,$(BOOT_KERNEL_MODULES),%/$(m))
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(filter $(BOOT_KERNEL_MODULES_FILTER),$(KERNEL_MODULES))
@@ -204,40 +347,28 @@ endif
 # =========================================================== #
 # Kernel command line                                         #
 # =========================================================== #
-BOARD_KERNEL_CMDLINE := androidboot.console=ttySTM0 serdev_ttyport.pdev_tty_port=ttyXXX consoleblank=0
+BOARD_KERNEL_CMDLINE := serdev_ttyport.pdev_tty_port=ttyXXX
 BOARD_KERNEL_CMDLINE += root=/dev/ram rw rootfstype=ext4 rootwait
 BOARD_KERNEL_CMDLINE += init=/init firmware_class.path=/vendor/firmware blk-crypto-fallback.num_keyslots=1
-BOARD_KERNEL_CMDLINE += androidboot.hardware=stm androidboot.fake_battery=1
-# TODO : add it in U-Boot instead (dynamic)
-BOARD_KERNEL_CMDLINE += androidboot.dtbo_idx=0
-
-ifeq ($(BOARD_DISK_TYPE),emmc)
-ifeq ($(BOARD_DISK_HYBRID),true)
-BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc@0/42080000.rifsc/48230000.mmc,soc@0/42080000.rifsc/48220000.mmc
-else
-BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc@0/42080000.rifsc/48230000.mmc
-endif
-else
-BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc@0/42080000.rifsc/48220000.mmc
-endif
 
 ifneq ($(TARGET_BUILD_VARIANT),user)
-
-ifeq (,$(filter st-demo, $(BOARD_OPTION)))
 
 BOARD_KERNEL_CMDLINE += no_console_suspend
 BOARD_KERNEL_CMDLINE += loglevel=8
 BOARD_KERNEL_CMDLINE += printk.devkmsg=on
-BOARD_KERNEL_CMDLINE += console=ttySTM0,115200 earlycon
-endif
-
 BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
+BOARD_KERNEL_CMDLINE += console=ttySTM0,115200
+# BOARD_KERNEL_CMDLINE += earlycon=serial0
 
 # Enable graphic trace (drm)
 # BOARD_KERNEL_CMDLINE += drm.debug=0x3f
 
 # Enable dynamic debug (for file) on boot (change <path_to_file> by required kernel file)
 # BOARD_KERNEL_CMDLINE += dyndbg=\"file <path_to_file> +p\"
+
+# useful for GDB
+# BOARD_KERNEL_CMDLINE += dyndbg=\"func move_module +p\"
+# BOARD_KERNEL_CMDLINE += initcall_blacklist=arch_hw_breakpoint_init
 
 # Enable atrace on boot for task scheduling
 # BOARD_KERNEL_CMDLINE +=trace_buf_size=64M
@@ -247,10 +378,31 @@ BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 # BOARD_KERNEL_CMDLINE +=trace_buf_size=64M
 # BOARD_KERNEL_CMDLINE +=trace_event=block,ext4
 
-# Enable early print in console on boot
-# BOARD_KERNEL_CMDLINE += earlyprintk
-
 endif
+
+# =========================================================== #
+# Kernel bootconfig                                           #
+# =========================================================== #
+
+BOARD_BOOTCONFIG += androidboot.console=ttySTM0
+BOARD_BOOTCONFIG += androidboot.hardware=stm androidboot.fake_battery=1
+BOARD_BOOTCONFIG += androidboot.ddr_size=4GB
+
+# TODO : migrate in U-Boot
+BOARD_BOOTCONFIG += androidboot.dtbo_idx=0
+BOARD_BOOTCONFIG += androidboot.audio.tinyalsa.ignore_output=true androidboot.audio.tinyalsa.simulate_input=true
+
+ifeq ($(BOARD_DISK_TYPE),emmc)
+ifeq ($(BOARD_DISK_HYBRID),true)
+BOARD_BOOTCONFIG += androidboot.boot_devices=soc@0/42080000.bus/48230000.mmc,soc@0/42080000.bus/48220000.mmc
+else
+BOARD_BOOTCONFIG += androidboot.boot_devices=soc@0/42080000.bus/48230000.mmc
+endif
+else
+BOARD_BOOTCONFIG += androidboot.boot_devices=soc@0/42080000.bus/48220000.mmc
+endif
+
+BOARD_BOOTCONFIG += androidboot.load_modules_parallel=true
 
 # =========================================================== #
 # Sub-systems configuration                                   #
@@ -258,6 +410,9 @@ endif
 
 # bluetooth configuration
 BOARD_HAVE_BLUETOOTH := false
+BOARD_HAVE_BLUETOOTH_LINUX := false
+# BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR ?= device/stm/stm32mp2/$(BOARD_NAME)/network/bt
+BOARD_VENDOR_SEPOLICY_DIRS += system/bt/vendor_libs/linux/sepolicy
 
 # wi-fi configuration
 ifeq ($(BOARD_WLAN_INTERFACE), wlan0)
@@ -287,6 +442,9 @@ BOARD_DRM_HWCOMPOSER_BUFFER_IMPORTER := stm32mpu
 # =========================================================== #
 # General configuration                                       #
 # =========================================================== #
+# Density > sqrt((wp * wp) + (hp * hp)) / di
+# wp (width in pixels), hp (heaight in pixels), di (diagonal in inches)
+# default panel : 1024x600 (7 inches)
 TARGET_SCREEN_DENSITY := 240
 
 # recovery configuration
@@ -300,10 +458,6 @@ TARGET_RECOVERY_WIPE := device/stm/stm32mp2/$(BOARD_NAME)/recovery.wipe
 
 # vendor manifest and compatibility matrix
 DEVICE_MANIFEST_FILE := device/stm/stm32mp2/$(BOARD_NAME)/manifest.xml
-ifeq ($(BOARD_SECURITY),optee)
-DEVICE_MANIFEST_FILE += device/stm/stm32mp2/$(BOARD_NAME)/manifest_security.xml
-endif
-
 DEVICE_MATRIX_FILE := device/stm/stm32mp2/$(BOARD_NAME)/compatibility_matrix.xml
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := device/stm/stm32mp2/$(BOARD_NAME)/framework_compatibility_matrix.xml
 

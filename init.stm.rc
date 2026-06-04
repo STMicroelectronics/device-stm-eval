@@ -38,15 +38,11 @@ import /vendor/etc/init/hw/init.${ro.hardware}.usb.rc
 import /vendor/etc/init/hw/init.${ro.hardware}.network.rc
 import /vendor/etc/init/hw/init.${ro.hardware}.security.rc
 import /vendor/etc/init/hw/init.${ro.hardware}.camera.rc
-import /vendor/etc/init/hw/init.${ro.hardware}.copro.rc
 
 on early-init && property:ro.product.debugfs_restrictions.enabled=false
-    # debugfs mounted in case there is no restriction (not the case in user build)
+    # debugfs mounted in case there is no restriction
     mount debugfs debugfs /sys/kernel/debug
     chmod 0755 /sys/kernel/debug
-
-on early-init && property:ro.debuggable=1
-    start init_prop
 
 on init
     # ZRAM setup
@@ -65,12 +61,15 @@ on init
     mkdir /dev/cpuctl/foreground
     mkdir /dev/cpuctl/top-app
 
+    chown system system /dev/cpuctl
+    chown system system /dev/cpuctl/tasks
     chown system system /dev/cpuctl/background
     chown system system /dev/cpuctl/background/tasks
     chown system system /dev/cpuctl/foreground
     chown system system /dev/cpuctl/foreground/tasks
     chown system system /dev/cpuctl/top-app
     chown system system /dev/cpuctl/top-app/tasks
+    chmod 0664 /dev/cpuctl/tasks
     chmod 0664 /dev/cpuctl/background/tasks
     chmod 0664 /dev/cpuctl/foreground/tasks
     chmod 0664 /dev/cpuctl/top-app/tasks
@@ -113,18 +112,25 @@ on early-fs
     start vold
 
 on fs
-    start hwservicemanager
     mount_all /vendor/etc/fstab.stm --early
 
 on post-fs
     # set rlimit of lockedmem (RLIMIT_MEMLOCK) to 8 MiB to meet eBFD requirments
     setrlimit memlock 8388608 8388608
 
-    # load panel kernel module
-#    insmod /vendor/lib/modules/panel-orisetech-otm8009a.ko
-#    insmod /vendor/lib/modules/panel-raydium-rm68200.ko
-#    insmod /vendor/lib/modules/dw-mipi-dsi.ko
-#    insmod /vendor/lib/modules/dw_mipi_dsi-stm.ko
+    # load display connector and panel kernel module
+    insmod /vendor/lib/modules/gpio_backlight.ko
+    insmod /vendor/lib/modules/dw-mipi-dsi.ko
+    insmod /vendor/lib/modules/dw_mipi_dsi-stm.ko
+    insmod /vendor/lib/modules/drm_dma_helper.ko
+    insmod /vendor/lib/modules/stm-drm.ko
+    insmod /vendor/lib/modules/lvds.ko
+    insmod /vendor/lib/modules/panel-lvds.ko
+    insmod /vendor/lib/modules/panel-raydium-rm68200.ko
+
+    # HDMI case
+    insmod /vendor/lib/modules/adv7511.ko
+    insmod /vendor/lib/modules/display-connector.ko
 
     # load gpu kernel module
     insmod /vendor/lib/modules/galcore.ko
@@ -136,19 +142,14 @@ on post-fs
     chmod 0440 /proc/pagetypeinfo
 
 on late-fs
-    start bootanim
-    class_start animation
-
-    wait_for_prop hwservicemanager.ready true
-
     # Mount RW partitions which need run fsck
     mount_all /vendor/etc/fstab.stm --late
 
-    # watchdog daemon (started in secondary bootloader)
-    start watchdogd
-
     # Wait the end of asynchronous kernel modules loading
     wait_for_prop vendor.modules.ready 1
+
+    # watchdog daemon
+    # start watchdogd
 
     # Consider that WLAN driver has been probed
     setprop wlan.driver.status ok
@@ -221,13 +222,6 @@ on property:sys.boot_completed=1 && property:ro.debuggable=1
 #     write /d/tracing/events/block/enable 0
 
 service init_driver /vendor/bin/initdriver
-    class main
-    user root
-    group root system
-    disabled
-    oneshot
-
-service init_prop /vendor/bin/initprop
     class main
     user root
     group root system

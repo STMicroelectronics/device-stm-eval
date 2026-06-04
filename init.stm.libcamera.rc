@@ -49,22 +49,5 @@ on late-fs
     chmod 0664 /dev/v4l-subdev5
     chown media media /dev/v4l-subdev6
     chmod 0664 /dev/v4l-subdev6
-    # Allow camerasetup to print to kmsg
-    chmod 0602 /dev/kmsg
-
-    start camera_init
-
-on property:vendor.camera.update=1
-    start camera_update
-
-service camera_init /vendor/bin/camerasetup -v
-    user cameraserver
-    group system media camera
-    disabled
-    oneshot
-
-service camera_update /vendor/bin/camerasetup -u -v
-    user cameraserver
-    group system media camera
-    disabled
-    oneshot
+    chown media media /dev/v4l-subdev7
+    chmod 0664 /dev/v4l-subdev7

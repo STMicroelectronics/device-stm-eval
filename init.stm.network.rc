@@ -40,5 +40,12 @@ on zygote-start
     mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
 
 on boot
+    # Bluetooth
+    # setprop ro.bt.bdaddr_path "vendor/etc/bt/bd_addr.txt"
+    # chmod 0660 /sys/class/rfkill/rfkill0/state
+    # chown bluetooth net_bt /sys/class/rfkill/rfkill0/state
+    # chown bluetooth net_bt /sys/class/rfkill/rfkill0/type
+
     setprop wifi.interface wlan0
 
+# wpa_supplicant now part of the APEX pakage com.android.hardware.wpa_supplicant

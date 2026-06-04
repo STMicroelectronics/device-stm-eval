@@ -31,9 +31,13 @@
 /dev/dri/renderD*          0666   system    graphics
 /dev/dri/control*          0666   system    graphics
 
+# RPMB
+/dev/mmcblk1rpmb           0600   system    system
+/dev/mmcblk0rpmb           0600   system    system
+
 # TEE
-/dev/tee0                  0660   system    system
-/dev/teepriv0              0660   system    system
+/dev/trusty-ipc-dev0       0660   system    drmrpc
+/dev/trusty-log0           0660   system    system
 
 # HDMI
 /dev/cec*                  0660   system    system

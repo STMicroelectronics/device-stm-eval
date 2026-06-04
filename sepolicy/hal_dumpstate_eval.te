@@ -20,7 +20,6 @@ allow hal_dumpstate_eval sysfs_thermal:file r_file_perms;
 allow hal_dumpstate_eval sysfs_thermal:lnk_file r_file_perms;
 
 get_prop(hal_dumpstate_eval, vendor_logging_prop);
-get_prop(hal_dumpstate_eval, apk_verity_prop);
 
 # waiting for vendor getprop cleaning
 dontaudit hal_dumpstate_eval {
