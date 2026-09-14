@@ -13,19 +13,21 @@ insmod /vendor/lib/modules/industrialio-backend.ko
 # echo "BootAnalyze: IIO driver end">>/dev/kmsg
 
 # echo "BootAnalyze: load audio start">>/dev/kmsg
-# insmod /vendor/lib/modules/snd-soc-simple-card-utils.ko
-# insmod /vendor/lib/modules/snd-soc-audio-graph-card.ko
-# insmod /vendor/lib/modules/snd-soc-hdmi-codec.ko
-# insmod /vendor/lib/modules/snd-soc-dmic.ko
-# insmod /vendor/lib/modules/snd-soc-spdif-rx.ko
-# insmod /vendor/lib/modules/snd-soc-spdif-tx.ko
-# insmod /vendor/lib/modules/snd-soc-stm32-i2s.ko
-# insmod /vendor/lib/modules/snd-soc-stm32-sai-sub.ko
-# insmod /vendor/lib/modules/snd-soc-stm32-sai.ko
-# insmod /vendor/lib/modules/snd-soc-stm32-spdifrx.ko
-# insmod /vendor/lib/modules/snd-soc-wm-hubs.ko
-# insmod /vendor/lib/modules/snd-soc-wm8994.ko
-# insmod /vendor/lib/modules/wm8994.ko
+# snd-soc-audio-graph-card is loaded LAST (end of MDF section) so all its DAI
+# providers (i2s2/hdmi-codec + the two MDF dmic links) exist first; otherwise it
+# fails with "parse error" (never retried) and card0 is never created.
+insmod /vendor/lib/modules/snd-soc-simple-card-utils.ko
+insmod /vendor/lib/modules/snd-soc-hdmi-codec.ko
+insmod /vendor/lib/modules/snd-soc-dmic.ko
+insmod /vendor/lib/modules/snd-soc-spdif-rx.ko
+insmod /vendor/lib/modules/snd-soc-spdif-tx.ko
+insmod /vendor/lib/modules/snd-soc-stm32-i2s.ko
+insmod /vendor/lib/modules/snd-soc-stm32-sai-sub.ko
+insmod /vendor/lib/modules/snd-soc-stm32-sai.ko
+insmod /vendor/lib/modules/snd-soc-stm32-spdifrx.ko
+insmod /vendor/lib/modules/snd-soc-wm-hubs.ko
+insmod /vendor/lib/modules/snd-soc-wm8994.ko
+insmod /vendor/lib/modules/wm8994.ko
 # echo "BootAnalyze: load audio end">>/dev/kmsg
 
 # echo "BootAnalyze: net driver start">>/dev/kmsg
@@ -159,7 +161,10 @@ insmod /vendor/lib/modules/stm32-timers.ko
 insmod /vendor/lib/modules/stm32-mdf-core.ko
 insmod /vendor/lib/modules/stm32-mdf-serial.ko
 insmod /vendor/lib/modules/stm32-mdf-adc.ko
-# insmod /vendor/lib/modules/stm32_amdf.ko
+insmod /vendor/lib/modules/stm32_amdf.ko
+# All DAI providers loaded now, so register the graph-card machine driver last
+# -> card0 binds (pcm0p=i2s/HDMI, pcm1c/pcm2c=dmic), matching OSTL.
+insmod /vendor/lib/modules/snd-soc-audio-graph-card.ko
 # echo "BootAnalyze: load multi-function digital end">>/dev/kmsg
 
 # echo "BootAnalyze: load Ethernet start">>/dev/kmsg
@@ -228,15 +233,6 @@ insmod /vendor/lib/modules/stm32-adc.ko
 # insmod /vendor/lib/modules/pwm-stm32.ko
 # insmod /vendor/lib/modules/pwm-stm32-lp.ko
 # echo "BootAnalyze: PWM driver end">>/dev/kmsg
-
-# echo "BootAnalyze: Copro driver start">>/dev/kmsg
-# insmod /vendor/lib/modules/stm32_rproc.ko
-# insmod /vendor/lib/modules/stm32_m0_rproc.ko
-insmod /vendor/lib/modules/rpmsg_ns.ko
-insmod /vendor/lib/modules/virtio_rpmsg_bus.ko
-insmod /vendor/lib/modules/rpmsg_tty
-insmod /vendor/lib/modules/irq-rpmsg.ko
-# echo "BootAnalyze: Copro driver end">>/dev/kmsg
 
 # echo "BootAnalyze: KHeaders module start">>/dev/kmsg
 insmod /vendor/lib/modules/kheaders.ko

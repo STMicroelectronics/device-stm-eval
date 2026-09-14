@@ -32,6 +32,7 @@
 /dev/dri/control*          0666   system    graphics
 
 # RPMB
+/dev/mmcblk2rpmb           0600   system    system
 /dev/mmcblk1rpmb           0600   system    system
 /dev/mmcblk0rpmb           0600   system    system
 
@@ -49,7 +50,10 @@
 /dev/rfkill                0660   system    system
 
 # Copro
-/dev/ttyRPMSG0             0770   system    system
+/dev/ttyRPMSG*             0770   system    system
+/dev/rpmsg*                0770   system    system
+/dev/rpmsg_ctrl*           0770   system    system
+/dev/remoteproc*           0770   system    system
 
 # Sensor sound trigger
 /dev/st_sound_trigger      0666   system    system

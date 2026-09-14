@@ -11,7 +11,7 @@ on property:ro.debuggable=1
     start console
 
 on init
-    setprop sys.usb.controller 48300000.usb
+    setprop sys.usb.controller "48300000.usb"
 
     # Hack to make sure we run the init property triggers from /etc/init/gadget.rc script
     # instead of triggers from init.usb.rc and init.usb.configfs.rc.
@@ -19,4 +19,3 @@ on init
     # sys.usb.configfs = 1, Enable Android ConfigFS gadgets from /init.usb.configfs.rc
     # sys.usb.configfs = 2, Enable generic Android ConfigFS gadgets
     setprop sys.usb.configfs 1
-

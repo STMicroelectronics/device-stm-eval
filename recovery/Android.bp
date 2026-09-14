@@ -24,7 +24,7 @@ package {
 }
 
 cc_library_static {
-    name: "librecovery_ui_stm",
+    name: "librecovery_ui_eval",
     owner: "linaro",
     cflags: [
         "-Wall",

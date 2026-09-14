@@ -36,11 +36,15 @@
    <devicePorts>
         <devicePort tagName="Speaker" type="AUDIO_DEVICE_OUT_SPEAKER" role="sink">
         </devicePort>
+        <devicePort tagName="HDMI Out" type="AUDIO_DEVICE_OUT_HDMI" role="sink">
+        </devicePort>
         <devicePort tagName="Built-In Mic" type="AUDIO_DEVICE_IN_BUILTIN_MIC" role="source">
         </devicePort>
     </devicePorts>
     <routes>
         <route type="mix" sink="Speaker"
+               sources="primary output"/>
+        <route type="mix" sink="HDMI Out"
                sources="primary output"/>
         <route type="mix" sink="primary input"
                sources="Built-In Mic"/>

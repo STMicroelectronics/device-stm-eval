@@ -51,6 +51,17 @@ BOARD_CAMERA ?= libcamera
 # Board HDMI option (default or no)
 BOARD_HDMI ?= no
 
+# Board first stage secure boot option (on or off)
+# First stage = boot until U-Boot start
+# Prerequisistes if enabled:
+# - OTP must be provisioned on the tareted device
+# - need to rebuild system in secure mode : $ load_system; build_system -si
+# - need to rebuild first stage bootloader in secure mode : $ load_bootloader; build_bootloader -si
+# Postrequisistes if enabled (while build is finalized):
+# - execute the signature tasks : $ sign_firmware
+# - use --signed option to flash : $ flash-device -s or provision-device -s
+BOARD_SECURE_BOOT ?= off
+
 # Board security option (trusty or sw)
 BOARD_SECURITY ?= trusty
 

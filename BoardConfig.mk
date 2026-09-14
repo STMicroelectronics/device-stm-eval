@@ -170,26 +170,18 @@ BOOT_KERNEL_MODULES  := \
     irq-stm32mp-exti.ko \
     hwmon.ko \
     mr75203.ko \
-    scmi-hwmon.ko \
     clk-stm32mp2-ca35ss.ko \
     cpufreq-dt.ko \
     rtc-stm32.ko \
     cpufreq-dt-platdev.ko
 
-# SMC watchdog - disabled waiting Trusty implementation
-# BOOT_KERNEL_MODULES  := \
-#    arm_smc_wdt.ko
-
 # CryptoCell hardware random generator - disabled, not functional
 # BOOT_KERNEL_MODULES  := \
 #    cctrng.ko
 
-# mailbox to CM33 system
+# mailbox to CM33 system (low-level)
 BOOT_KERNEL_MODULES += \
     stm32-ipcc.ko
-
-BOOT_KERNEL_MODULES += \
-    stm32-usart.ko
 
 # firewall required modules
 BOOT_KERNEL_MODULES  += \
@@ -201,15 +193,23 @@ BOOT_KERNEL_MODULES  += \
 BOOT_KERNEL_MODULES  += \
     scmi-regulator.ko \
     gpio-regulator.ko \
-    pwm-regulator.ko
+    pwm-regulator.ko \
+    pwrseq_simple.ko
+
+BOOT_KERNEL_MODULES  += \
+    scmi-hwmon.ko
 
 BOOT_KERNEL_MODULES  += \
     stm32mp-pm-domain.ko \
     scmi_pm_domain.ko \
     scmi_perf_domain.ko
 
-# watchdog required modules
+BOOT_KERNEL_MODULES += \
+    stm32-usart.ko
+
+# watchdog modules (secure or non-secure)
 BOOT_KERNEL_MODULES  += \
+    arm_smc_wdt.ko \
     stm32_iwdg.ko
 
 # debug port not required module by default (pinctrl)
@@ -229,12 +229,18 @@ BOOT_KERNEL_MODULES  += \
 # BOOT_KERNEL_MODULES  += \
 #     stm32-i3c-master.ko
 
+# crypto required modules (rng, crc, hash, crypt)
+BOOT_KERNEL_MODULES  += \
+    stm32-rng.ko \
+    stm32-crc32.ko \
+    stm32-hash.ko \
+    stm32-cryp.ko
+
 # MMC module
 BOOT_KERNEL_MODULES  += \
-    pwrseq_simple.ko \
     armmmci.ko
 
-# NAND/NOR/HYPERBUS modules
+# NAND/NOR/HYPERBUS modules not required by default
 
 # BOOT_KERNEL_MODULES  += \
 #     mtd.ko \
@@ -264,13 +270,6 @@ BOOT_KERNEL_MODULES  += \
 #     cfi_cmdset_0002.ko \
 #     hyperbus.ko \
 #     hyperbus-stm32.ko
-
-# crypto required modules (rng, crc, hash, crypt)
-BOOT_KERNEL_MODULES  += \
-    stm32-rng.ko \
-    stm32-crc32.ko \
-    stm32-hash.ko \
-    stm32-cryp.ko
 
 # generic modules (not really required at this stage, kept waiting init review)
 BOOT_KERNEL_MODULES  += \
@@ -313,9 +312,28 @@ BOOT_KERNEL_MODULES  += \
 BOOT_KERNEL_MODULES  += \
     system_heap.ko
 
+# mailbox to CM33 system (control)
+BOOT_KERNEL_MODULES  += \
+    stm32_rproc.ko \
+    rpmsg_ns.ko \
+    virtio_rpmsg_bus.ko \
+    rpmsg_ctrl.ko \
+    rpmsg_tty.ko \
+    irq-rpmsg.ko
+
 # Display required modules (splash screen)
 BOOT_KERNEL_MODULES  += \
-    simpledrm.ko
+    simpledrm.ko \
+    gpio_backlight.ko \
+    dw-mipi-dsi.ko \
+    dw_mipi_dsi-stm.ko \
+    drm_dma_helper.ko \
+    stm-drm.ko \
+    lvds.ko \
+    panel-lvds.ko \
+    panel-raydium-rm68200.ko \
+    adv7511.ko \
+    display-connector.ko
 
 
 BOOT_KERNEL_MODULES_FILTER := $(foreach m,$(BOOT_KERNEL_MODULES),%/$(m))
@@ -366,6 +384,9 @@ BOARD_KERNEL_CMDLINE += console=ttySTM0,115200
 # Enable dynamic debug (for file) on boot (change <path_to_file> by required kernel file)
 # BOARD_KERNEL_CMDLINE += dyndbg=\"file <path_to_file> +p\"
 
+# Enable dynamic debug (for module) on boot (change <module_name> by required kernel module)
+# BOARD_KERNEL_CMDLINE += dyndbg=\"module <module_name> +p\"
+
 # useful for GDB
 # BOARD_KERNEL_CMDLINE += dyndbg=\"func move_module +p\"
 # BOARD_KERNEL_CMDLINE += initcall_blacklist=arch_hw_breakpoint_init
@@ -390,7 +411,12 @@ BOARD_BOOTCONFIG += androidboot.ddr_size=4GB
 
 # TODO : migrate in U-Boot
 BOARD_BOOTCONFIG += androidboot.dtbo_idx=0
+# Real audio output/input now that card0 (i2s2/HDMI + MDF dmic) is created on eval
+# (see init.stm.sh). Keep tinyalsa on the real ALSA card instead of simulating, so
+# HDMI audio is actually rendered. (EVAL does not set the simulate flags either)
+ifeq ($(BOARD_HDMI),no)
 BOARD_BOOTCONFIG += androidboot.audio.tinyalsa.ignore_output=true androidboot.audio.tinyalsa.simulate_input=true
+endif
 
 ifeq ($(BOARD_DISK_TYPE),emmc)
 ifeq ($(BOARD_DISK_HYBRID),true)
@@ -452,9 +478,17 @@ BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true
 
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_RECOVERY_UI_MARGIN_HEIGHT := 165
-TARGET_RECOVERY_UI_LIB := librecovery_ui_stm
+TARGET_RECOVERY_UI_LIB := librecovery_ui_eval
+
+ifeq ($(BOARD_DISK_TYPE),emmc)
+ifeq ($(BOARD_DISK_HYBRID),false)
+TARGET_RECOVERY_FSTAB := device/stm/stm32mp2/$(BOARD_NAME)/fstab_$(BOARD_DISK_TYPE)_avb.stm
+else
 TARGET_RECOVERY_FSTAB := device/stm/stm32mp2/$(BOARD_NAME)/fstab_$(BOARD_DISK_TYPE).stm
-TARGET_RECOVERY_WIPE := device/stm/stm32mp2/$(BOARD_NAME)/recovery.wipe
+endif
+else
+TARGET_RECOVERY_FSTAB := device/stm/stm32mp2/$(BOARD_NAME)/fstab_hybrid_avb.stm
+endif
 
 # vendor manifest and compatibility matrix
 DEVICE_MANIFEST_FILE := device/stm/stm32mp2/$(BOARD_NAME)/manifest.xml

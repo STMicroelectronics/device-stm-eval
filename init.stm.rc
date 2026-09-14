@@ -118,20 +118,6 @@ on post-fs
     # set rlimit of lockedmem (RLIMIT_MEMLOCK) to 8 MiB to meet eBFD requirments
     setrlimit memlock 8388608 8388608
 
-    # load display connector and panel kernel module
-    insmod /vendor/lib/modules/gpio_backlight.ko
-    insmod /vendor/lib/modules/dw-mipi-dsi.ko
-    insmod /vendor/lib/modules/dw_mipi_dsi-stm.ko
-    insmod /vendor/lib/modules/drm_dma_helper.ko
-    insmod /vendor/lib/modules/stm-drm.ko
-    insmod /vendor/lib/modules/lvds.ko
-    insmod /vendor/lib/modules/panel-lvds.ko
-    insmod /vendor/lib/modules/panel-raydium-rm68200.ko
-
-    # HDMI case
-    insmod /vendor/lib/modules/adv7511.ko
-    insmod /vendor/lib/modules/display-connector.ko
-
     # load gpu kernel module
     insmod /vendor/lib/modules/galcore.ko
 
@@ -148,8 +134,11 @@ on late-fs
     # Wait the end of asynchronous kernel modules loading
     wait_for_prop vendor.modules.ready 1
 
+    # start dynamic splash screen managed by the CM33
+    start start_dynamic
+
     # watchdog daemon
-    # start watchdogd
+    start watchdogd
 
     # Consider that WLAN driver has been probed
     setprop wlan.driver.status ok
@@ -159,6 +148,9 @@ on zygote-start
     setprop vold.post_fs_data_done 1
 
 on boot
+    # stop splash screen managed by the CM33
+    start stop_splash
+
     # Access to leds and backlight
     chown system system /sys/class/leds/blue:heartbeat/brightness
     chown system system /sys/class/leds/blue:heartbeat/trigger
@@ -222,6 +214,20 @@ on property:sys.boot_completed=1 && property:ro.debuggable=1
 #     write /d/tracing/events/block/enable 0
 
 service init_driver /vendor/bin/initdriver
+    class main
+    user root
+    group root system
+    disabled
+    oneshot
+
+service start_dynamic /vendor/bin/startdynamic
+    class main
+    user root
+    group root system
+    disabled
+    oneshot
+
+service stop_splash /vendor/bin/stopsplash
     class main
     user root
     group root system

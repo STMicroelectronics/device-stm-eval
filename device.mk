@@ -100,7 +100,6 @@ PRODUCT_PROPERTY_OVERRIDES += /
 # Init
 PRODUCT_COPY_FILES += \
 	device/stm/stm32mp2-kernel/prebuilt/kernel-$(SOC_FAMILY):kernel \
-	device/stm/stm32mp2/$(BOARD_NAME)/init.recovery.stm.rc:${TARGET_COPY_OUT_RECOVERY}/root/init.recovery.stm.rc \
 	device/stm/stm32mp2/$(BOARD_NAME)/init.stm.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.stm.rc \
 	device/stm/stm32mp2/$(BOARD_NAME)/init.stm.network.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.stm.network.rc \
 	device/stm/stm32mp2/$(BOARD_NAME)/init.stm.usb.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.stm.usb.rc
@@ -108,10 +107,26 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
 	device/stm/stm32mp2/$(BOARD_NAME)/ueventd.stm.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc
 
+# Recovery
+PRODUCT_COPY_FILES += \
+	device/stm/stm32mp2/$(BOARD_NAME)/init.recovery.stm.rc:${TARGET_COPY_OUT_RECOVERY}/root/init.recovery.stm.rc \
+	device/stm/stm32mp2/$(BOARD_NAME)/ueventd.stm.rc:$(TARGET_COPY_OUT_RECOVERY)/root/ueventd.rc
+
+PRODUCT_PACKAGES += \
+	android.hardware.boot-service.default_recovery \
+	android.hardware.health-service.example_recovery \
+	android.hardware.fastboot-service.example_recovery
+
+# Fastboot hardware service
+PRODUCT_PACKAGES += \
+	fastbootd
+
 # Scripts for init
 PRODUCT_COPY_FILES += \
 	device/stm/stm32mp2/$(BOARD_NAME)/init.stm.sh:$(TARGET_COPY_OUT_VENDOR)/bin/initdriver \
-	device/stm/stm32mp2/$(BOARD_NAME)/init.rpmb.sh:$(TARGET_COPY_OUT_VENDOR)/bin/initrpmb
+	device/stm/stm32mp2/$(BOARD_NAME)/init.rpmb.sh:$(TARGET_COPY_OUT_VENDOR)/bin/initrpmb \
+	device/stm/stm32mp2/$(BOARD_NAME)/stop_splash.sh:$(TARGET_COPY_OUT_VENDOR)/bin/stopsplash \
+	device/stm/stm32mp2/$(BOARD_NAME)/start_dynamic.sh:$(TARGET_COPY_OUT_VENDOR)/bin/startdynamic
 
 # fstab
 ifeq ($(BOARD_DISK_TYPE),emmc)
@@ -120,22 +135,24 @@ ifeq ($(BOARD_DISK_HYBRID),false)
 # case emmc AVB enabled
 PRODUCT_COPY_FILES += \
 	device/stm/stm32mp2/$(BOARD_NAME)/fstab_$(BOARD_DISK_TYPE)_avb.stm:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.stm \
-	device/stm/stm32mp2/$(BOARD_NAME)/fstab_$(BOARD_DISK_TYPE)_avb.stm:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.stm \
-	device/stm/stm32mp2/$(BOARD_NAME)/fstab_$(BOARD_DISK_TYPE)_avb.stm:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/fstab.stm
+	device/stm/stm32mp2/$(BOARD_NAME)/fstab_$(BOARD_DISK_TYPE)_avb.stm:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.stm
 else
 # case hybrid emmc/sd AVB enabled (sd for data) - test purpose
 PRODUCT_COPY_FILES += \
 	device/stm/stm32mp2/$(BOARD_NAME)/fstab_hybrid_avb.stm:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.stm \
-	device/stm/stm32mp2/$(BOARD_NAME)/fstab_hybrid_avb.stm:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.stm \
-	device/stm/stm32mp2/$(BOARD_NAME)/fstab_hybrid_avb.stm:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/fstab.stm
+	device/stm/stm32mp2/$(BOARD_NAME)/fstab_hybrid_avb.stm:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.stm
 endif
 else
 # case micro sd
 PRODUCT_COPY_FILES += \
 	device/stm/stm32mp2/$(BOARD_NAME)/fstab_$(BOARD_DISK_TYPE).stm:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.stm \
-	device/stm/stm32mp2/$(BOARD_NAME)/fstab_$(BOARD_DISK_TYPE).stm:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.stm \
-	device/stm/stm32mp2/$(BOARD_NAME)/fstab_$(BOARD_DISK_TYPE).stm:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/fstab.stm
+	device/stm/stm32mp2/$(BOARD_NAME)/fstab_$(BOARD_DISK_TYPE).stm:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.stm
 endif
+
+# create link to m33 non secure firware
+PRODUCT_PACKAGES += \
+	rpmsg_create_ept
+
 #### INIT END ####
 
 #### GRAPHICS BEGIN ####
@@ -249,18 +266,13 @@ PRODUCT_PACKAGES_REMOVE += \
 	android.hardware.neuralnetworks-service-sample-limited \
 	android.hardware.neuralnetworks-shim-service-sample
 
-# For test purpose
-# PRODUCT_PACKAGES += \
-#     benchmark_model \
-#     mobilenet_v1_1_0_224_quant_tflite
-
 #### NEURALNETWORKS END ####
 
 #### AUDIO BEGIN ####
 
 PRODUCT_COPY_FILES += \
-	device/stm/stm32mp2/eval/media/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
-	device/stm/stm32mp2/eval/media/audio/primary_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/primary_audio_policy_configuration.xml \
+	device/stm/stm32mp2/$(BOARD_NAME)/media/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
+	device/stm/stm32mp2/$(BOARD_NAME)/media/audio/primary_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/primary_audio_policy_configuration.xml \
 	frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml \
 	frameworks/av/services/audiopolicy/config/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
 	frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml
@@ -439,7 +451,7 @@ PRODUCT_PACKAGES += \
 
 # Control Flow Integrity enabled for Wi-Fi libraries
 PRODUCT_CFI_INCLUDE_PATHS += \
-	device/stm/stm32mp2/eval/network/wifi/wpa_supplicant_8_lib
+	device/stm/stm32mp2/$(BOARD_NAME)/network/wifi/wpa_supplicant_8_lib
 
 # Network
 PRODUCT_PACKAGES += \
@@ -505,18 +517,11 @@ PRODUCT_PACKAGES += \
 
 # BootControl hardware service (apex package)
 PRODUCT_PACKAGES += \
-	com.android.hardware.boot \
-	android.hardware.boot-service.default_recovery
+	com.android.hardware.boot
 
 # Health hardware service
 PRODUCT_PACKAGES += \
-	android.hardware.health-service.example \
-	android.hardware.health-service.example_recovery
-
-# Fastboot hardware service
-PRODUCT_PACKAGES += \
-	android.hardware.fastboot-service.example_recovery \
-	fastbootd
+	android.hardware.health-service.example
 
 # Permissions
 PRODUCT_COPY_FILES += device/stm/stm32mp2/$(BOARD_NAME)/st_core_hardware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/st_core_hardware.xml
