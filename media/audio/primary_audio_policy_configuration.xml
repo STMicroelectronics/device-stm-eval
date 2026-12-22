@@ -27,22 +27,38 @@
                      samplingRates="8000 11025 16000 32000 44100 48000"
                      channelMasks="AUDIO_CHANNEL_OUT_MONO AUDIO_CHANNEL_OUT_STEREO"/>
         </mixPort>
+        <!-- The WM8960 shares one sample rate between playback (48000) and capture: the capture
+             is opened at 48000 and AudioFlinger resamples it for the application. -->
         <mixPort name="primary input" role="sink">
             <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
-                     samplingRates="8000 11025 16000 32000 44100 48000"
+                     samplingRates="48000"
                      channelMasks="AUDIO_CHANNEL_IN_MONO AUDIO_CHANNEL_IN_STEREO"/>
         </mixPort>
    </mixPorts>
    <devicePorts>
-        <devicePort tagName="Speaker" type="AUDIO_DEVICE_OUT_SPEAKER" role="sink">
+        <!-- Speaker = ReSpeaker 2-Mics HAT WM8960 playback (device 1 = sai2b/TX). The card is given by its
+             ALSA id. -->
+        <devicePort tagName="Speaker" type="AUDIO_DEVICE_OUT_SPEAKER" role="sink" address="CARD_seeed2miccard_DEV_1">
+        </devicePort>
+        <!-- Wired Headphones = ReSpeaker 2-Mics HAT 3.5 mm jack (output only, no mic).
+             Same WM8960 playback PCM as Speaker. Dynamic (not attached)
+             device: the HAT has no jack detection, so it is only connected if some detection
+             mechanism reports it. -->
+        <devicePort tagName="Wired Headphones" type="AUDIO_DEVICE_OUT_WIRED_HEADPHONE" role="sink" address="CARD_seeed2miccard_DEV_1">
         </devicePort>
         <devicePort tagName="HDMI Out" type="AUDIO_DEVICE_OUT_HDMI" role="sink">
         </devicePort>
+        <!-- Built-In Mic = ReSpeaker 2-Mics HAT WM8960 capture (device 0 = sai2a/RX).
+             NOTE: the AIDL HAL forces the address of IN_MICROPHONE ports to "bottom"
+             (XsdcConversion.cpp), so a CARD_x_DEV_y address cannot be set here. The HAL then
+             falls back to its default card (the WM8960 card) / device 0, the capture PCM. -->
         <devicePort tagName="Built-In Mic" type="AUDIO_DEVICE_IN_BUILTIN_MIC" role="source">
         </devicePort>
     </devicePorts>
     <routes>
         <route type="mix" sink="Speaker"
+               sources="primary output"/>
+        <route type="mix" sink="Wired Headphones"
                sources="primary output"/>
         <route type="mix" sink="HDMI Out"
                sources="primary output"/>

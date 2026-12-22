@@ -1,0 +1,9 @@
+name: "stm32mp2-eval-overlay-TetheringOverlay"
+description: "TetheringOverlay component for STM32MP2 EVAL board"
+third_party {
+  homepage: "https://www.st.com/"
+  version: "v6.2.1"
+  last_upgrade_date { year: 2026 month: 11 day: 13 }
+  license_type: NOTICE
+  license_note: "Supplier: STMicroelectronics. Defaulted to Apache-2.0 for stm32mp2 common components."
+}

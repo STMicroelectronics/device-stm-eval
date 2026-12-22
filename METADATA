@@ -1,0 +1,8 @@
+name: "stm32mp2-eval"
+description: "Device configuration for the STM32MP257F-EV1 (EVAL) board, product aosp_eval."
+third_party {
+  homepage: "https://www.st.com/"
+  version: "v6.2.1"
+  last_upgrade_date { year: 2026 month: 10 day: 27 }
+  license_type: NOTICE
+}

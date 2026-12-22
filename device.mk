@@ -60,17 +60,22 @@ DONT_UNCOMPRESS_PRIV_APPS_DEXS := true
 
 PRODUCT_PROPERTY_OVERRIDES += ro.control_privapp_permissions=enforce
 
-# Reduce loglevel by default
-# PRODUCT_PROPERTY_OVERRIDES += \
-# 	persist.log.tag=W
-
 # Call deleteAllKeys if vold detects a factory reset
 PRODUCT_VENDOR_PROPERTIES += ro.crypto.metadata_init_delete_all_keys.enabled=true
 
 # Reduces GC frequency of foreground apps by 50%
 PRODUCT_PROPERTY_OVERRIDES += dalvik.vm.foreground-heap-growth-multiplier=2.0
 
-# Setting Overlay
+# Setting Overlay (Runtime Resource Overlays, see overlay/*/Android.bp)
+PRODUCT_PACKAGES += \
+        Stm32mp2EvalFrameworkResOverlay \
+        Stm32mp2EvalSystemUIOverlay \
+        Stm32mp2EvalSettingsProviderOverlay \
+        Stm32mp2EvalTetheringOverlay
+
+# Settings app overlay cannot be an RRO (it replaces XML files referencing
+# Settings-only resources/attributes), so it stays a build-time overlay:
+# overlay/packages/apps/Settings
 DEVICE_PACKAGE_OVERLAYS := device/stm/stm32mp2/$(BOARD_NAME)/overlay
 
 # ZRAM writeback (default values)
@@ -273,7 +278,9 @@ PRODUCT_PACKAGES_REMOVE += \
 PRODUCT_COPY_FILES += \
 	device/stm/stm32mp2/$(BOARD_NAME)/media/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
 	device/stm/stm32mp2/$(BOARD_NAME)/media/audio/primary_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/primary_audio_policy_configuration.xml \
+	device/stm/stm32mp2/$(BOARD_NAME)/media/audio/mixer_paths.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths.xml \
 	frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml \
+	frameworks/av/services/audiopolicy/config/usb_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/usb_audio_policy_configuration.xml \
 	frameworks/av/services/audiopolicy/config/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
 	frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml
 
@@ -283,6 +290,15 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
 	android.hardware.audio.parameter_parser.example_service \
 	com.android.hardware.audio
+
+# Add 'tinycap', 'tinyplay', 'tinymix' and 'tinypcminfo" only for userdebug build
+ifeq ($(TARGET_BUILD_VARIANT),userdebug)
+	PRODUCT_PACKAGES += \
+		tinycap \
+		tinyplay \
+		tinymix \
+		tinypcminfo
+endif
 
 # audio feature declaration
 PRODUCT_COPY_FILES += \
@@ -435,8 +451,7 @@ PRODUCT_PACKAGES += \
 # install firmware (TP-Link HTC TL WN722N USB dongle)
 PRODUCT_PACKAGES += \
 	LICENCE.atheros \
-	htc_9271.fw \
-	htc_9271-1.4.0.fw
+	htc_9271.fw
 
 # Set this value here as BoardConfig.mk is parsed later
 BOARD_WLAN_INTERFACE := wlan0
@@ -474,6 +489,15 @@ PRODUCT_COPY_FILES += \
 	frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml
 
 #### NETWORK END ####
+
+#### BLUETOOTH START ####
+
+# No Bluetooth on the device : disable it
+
+# remove Bluetooth audio
+$(call soong_config_set_bool,hardware_interfaces_audio,no_bt_service_xml,true)
+
+#### BLUETOOTH END ####
 
 #### USB START ####
 
@@ -602,13 +626,21 @@ PRODUCT_PACKAGES += \
 	remove-TeleService \
 	remove-MmsService \
 	remove-NfcNci \
-	remove-MusicFX
+	remove-MusicFX \
+	remove-Calendar \
+	remove-DeskClock \
+	remove-QuickSearchBox \
+	remove-Contacts \
+	remove-Gallery2 \
+	remove-Camera2
 
 PRODUCT_PACKAGES += \
 	STLauncher \
 	STVideo \
 	STGraphics \
-	STCamera
+	STCamera \
+	STAudio \
+	STCom
 
 PRODUCT_PACKAGES += \
 	STVulkan
@@ -617,7 +649,8 @@ PRODUCT_PACKAGES += \
 PRODUCT_DEXPREOPT_SPEED_APPS += \
 	STLauncher \
 	STVideo \
-	STGraphics
+	STGraphics \
+	STAudio
 
 # Integrate STPerf only in debug build
 ifneq ($(TARGET_BUILD_VARIANT),user)
@@ -635,10 +668,11 @@ PRODUCT_PROPERTY_OVERRIDES += \
 
 endif
 
-# Intergrate Updater Sample only in debug build
+# Updater Sample application
 ifneq ($(TARGET_BUILD_VARIANT),user)
-PRODUCT_PACKAGES += \
-	SystemUpdaterSample
+# TODO : validate update engine solution
+# PRODUCT_PACKAGES += \
+# 	SystemUpdaterSample
 endif
 
 endif

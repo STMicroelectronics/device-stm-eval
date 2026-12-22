@@ -119,7 +119,7 @@ on post-fs
     setrlimit memlock 8388608 8388608
 
     # load gpu kernel module
-    insmod /vendor/lib/modules/galcore.ko
+    exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules galcore.ko
 
     # load other kernel modules asynchronously
     start init_driver

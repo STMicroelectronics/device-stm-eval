@@ -1,0 +1,8 @@
+name: "stm32mp2-eval-network-wifi-config"
+description: "network Wi-Fi configuration"
+third_party {
+  homepage: "https://w1.fi/cgit/hostap/"
+  version: "2.10"
+  last_upgrade_date { year: 2026 month: 11 day: 16 }
+  license_type: NOTICE
+}

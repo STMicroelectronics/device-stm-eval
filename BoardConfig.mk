@@ -335,7 +335,6 @@ BOOT_KERNEL_MODULES  += \
     adv7511.ko \
     display-connector.ko
 
-
 BOOT_KERNEL_MODULES_FILTER := $(foreach m,$(BOOT_KERNEL_MODULES),%/$(m))
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(filter $(BOOT_KERNEL_MODULES_FILTER),$(KERNEL_MODULES))
 
@@ -371,12 +370,12 @@ BOARD_KERNEL_CMDLINE += init=/init firmware_class.path=/vendor/firmware blk-cryp
 
 ifneq ($(TARGET_BUILD_VARIANT),user)
 
+BOARD_KERNEL_CMDLINE += loglevel=4
 BOARD_KERNEL_CMDLINE += no_console_suspend
-BOARD_KERNEL_CMDLINE += loglevel=8
-BOARD_KERNEL_CMDLINE += printk.devkmsg=on
-BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 BOARD_KERNEL_CMDLINE += console=ttySTM0,115200
 # BOARD_KERNEL_CMDLINE += earlycon=serial0
+
+BOARD_KERNEL_CMDLINE += printk.devkmsg=on
 
 # Enable graphic trace (drm)
 # BOARD_KERNEL_CMDLINE += drm.debug=0x3f
@@ -409,14 +408,12 @@ BOARD_BOOTCONFIG += androidboot.console=ttySTM0
 BOARD_BOOTCONFIG += androidboot.hardware=stm androidboot.fake_battery=1
 BOARD_BOOTCONFIG += androidboot.ddr_size=4GB
 
+ifneq ($(TARGET_BUILD_VARIANT),user)
+BOARD_BOOTCONFIG += androidboot.selinux=permissive
+endif
+
 # TODO : migrate in U-Boot
 BOARD_BOOTCONFIG += androidboot.dtbo_idx=0
-# Real audio output/input now that card0 (i2s2/HDMI + MDF dmic) is created on eval
-# (see init.stm.sh). Keep tinyalsa on the real ALSA card instead of simulating, so
-# HDMI audio is actually rendered. (EVAL does not set the simulate flags either)
-ifeq ($(BOARD_HDMI),no)
-BOARD_BOOTCONFIG += androidboot.audio.tinyalsa.ignore_output=true androidboot.audio.tinyalsa.simulate_input=true
-endif
 
 ifeq ($(BOARD_DISK_TYPE),emmc)
 ifeq ($(BOARD_DISK_HYBRID),true)
@@ -436,9 +433,6 @@ BOARD_BOOTCONFIG += androidboot.load_modules_parallel=true
 
 # bluetooth configuration
 BOARD_HAVE_BLUETOOTH := false
-BOARD_HAVE_BLUETOOTH_LINUX := false
-# BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR ?= device/stm/stm32mp2/$(BOARD_NAME)/network/bt
-BOARD_VENDOR_SEPOLICY_DIRS += system/bt/vendor_libs/linux/sepolicy
 
 # wi-fi configuration
 ifeq ($(BOARD_WLAN_INTERFACE), wlan0)

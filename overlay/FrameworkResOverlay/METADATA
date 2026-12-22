@@ -1,0 +1,8 @@
+name: "stm32mp2-eval-overlay-FrameworkResOverlay"
+description: "FrameworkResOverlay component for STM32MP2 EVAL board"
+third_party {
+  homepage: "https://www.st.com/"
+  version: "v6.2.1"
+  last_upgrade_date { year: 2026 month: 11 day: 13 }
+  license_type: NOTICE
+}

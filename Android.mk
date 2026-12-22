@@ -56,5 +56,35 @@ LOCAL_MODULE := remove-NfcNci
 EXECUTABLES.remove-NfcNci.OVERRIDES := NfcNci
 include $(BUILD_PHONY_PACKAGE)
 
+include $(CLEAR_VARS)
+LOCAL_MODULE := remove-Calendar
+EXECUTABLES.remove-Calendar.OVERRIDES := Calendar
+include $(BUILD_PHONY_PACKAGE)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := remove-DeskClock
+EXECUTABLES.remove-DeskClock.OVERRIDES := DeskClock
+include $(BUILD_PHONY_PACKAGE)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := remove-QuickSearchBox
+EXECUTABLES.remove-QuickSearchBox.OVERRIDES := QuickSearchBox
+include $(BUILD_PHONY_PACKAGE)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := remove-Contacts
+EXECUTABLES.remove-Contacts.OVERRIDES := Contacts
+include $(BUILD_PHONY_PACKAGE)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := remove-Gallery2
+EXECUTABLES.remove-Gallery2.OVERRIDES := Gallery2
+include $(BUILD_PHONY_PACKAGE)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := remove-Camera2
+EXECUTABLES.remove-Camera2.OVERRIDES := Camera2
+include $(BUILD_PHONY_PACKAGE)
+
 include $(call all-makefiles-under,$(LOCAL_PATH))
 endif
